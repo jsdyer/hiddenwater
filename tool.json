@@ -1,7 +1,7 @@
 {
   "id": "hiddenwater",
   "title": "Hidden Water",
-  "description": "Explore mapped Langley waterways and follow a Fraser Valley fish crossing from barrier assessment to completed repair.",
+  "description": "Explore Langley waterways, Canadian fishways and Toronto’s historical waterfront and lost rivers.",
   "category": "places",
   "tags": [
     "bc",
@@ -19,11 +19,14 @@
   "access": "browser",
   "result_directory": {
     "path": "fishways/",
-    "title": "Canadian fishways by river and watershed"
+    "title": "Canadian fishways by river and watershed",
+    "additional_paths": [
+      "toronto-waterfront/"
+    ]
   },
   "data_info": {
     "mode": "snapshot",
-    "detail": "Langley maps trace channels and culverts. BC records document crossing 1474, and a separate Canadian Wildlife Federation snapshot covers fishways nationally.",
+    "detail": "Langley maps trace channels and culverts; explore national fishway records and digitized 1802 and 1834 Toronto historical water layers.",
     "probes": [
       {
         "url": "https://coolcode.ca/hiddenwater/data/status.json",

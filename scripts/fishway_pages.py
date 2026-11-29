@@ -37,6 +37,6 @@ def build_fishways(root, stage):
     body = f'''<p>Search {len(data['records'])} fishways recorded by the Canadian Aquatic Barriers Database. Entries describe the source's reported structures and may be incomplete.</p><p>Retrieved {escape(data['retrieved'])}. {ATTRIBUTION} <a href="https://creativecommons.org/licenses/by-sa/4.0/">Licence</a>.</p><label for="fishway-query">Name, river, watershed or province <input id="fishway-query" type="search" value="Annapolis"></label><p id="fishway-status" role="status">Loading the directory…</p><ul id="fishway-results"></ul><h2>Browse all records</h2><ul>{''.join(links)}</ul><p><a href="../data/fishways.json">Download this adapted data</a> · <a href="{escape(data['source'], quote=True)}">About the database</a></p><script type="module" src="../fishways.mjs"></script>'''
     (directory / 'index.html').write_text(render('Fishways across Canada', BASE + 'fishways/', body, '../'), encoding='utf-8')
     sitemap = ET.Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
-    for url in [BASE, BASE + 'fishways/'] + routes:
+    for url in [BASE, BASE + 'fishways/', BASE + 'toronto-waterfront/'] + routes:
         ET.SubElement(ET.SubElement(sitemap, 'url'), 'loc').text = url
     ET.ElementTree(sitemap).write(Path(stage) / 'sitemap.xml', encoding='utf-8', xml_declaration=True)

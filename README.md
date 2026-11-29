@@ -9,6 +9,7 @@ No installation or account is needed to use the tool. This repository contains i
 <!-- coolcode:guide -->
 At Chilliwack Bench, compare the verified habitat length in the database with the length of habitat the project report says became accessible.
 The separate national fishway directory searches Canadian Wildlife Federation records by river, watershed and province, with field-level source links and the snapshot date.
+Compare Toronto’s digitized 1802 and 1834 waterways against present-day streets in the historical waterfront map.
 <!-- /coolcode:guide -->
 
 ## Canadian fishways
@@ -85,3 +86,7 @@ Public GitHub repositories can have scheduled workflows disabled after 60 days o
 
 This is an interim mitigation, not a scheduling guarantee: GitHub does not document active-workflow renewal as a permanent exemption, and scheduled runs can be delayed or dropped. A scheduler on our own Linux server is the planned independent trigger. The guard does not collect data, create dummy commits, or change source/check timestamps; successful collection and published data freshness still need monitoring.
 <!-- /schedule-reliability -->
+
+## Toronto historical hydrography
+
+The [Toronto map](https://coolcode.ca/hiddenwater/toronto-waterfront/) converts the 1802 and 1834 KMZ layers from Marcel Fortin’s [Historical Hydrography of Toronto](https://doi.org/10.5683/SP2/IYS0K9), University of Toronto Map & Data Library, into GeoJSON under CC BY-SA 4.0. Jordan Hale coordinated georeferencing and vectorization. The map is not a modern survey. Run `python3 scripts/refresh_toronto.py` to retrieve and convert these historical layers; this is independent of weekly Langley updates.
