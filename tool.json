@@ -17,9 +17,13 @@
   "source": "https://github.com/jsdyer/hiddenwater",
   "hosting": "project",
   "access": "browser",
+  "result_directory": {
+    "path": "fishways/",
+    "title": "Canadian fishways by river and watershed"
+  },
   "data_info": {
     "mode": "snapshot",
-    "detail": "Langley maps trace channels and culverts. BC fish-passage records document the assessment, habitat and repair of crossing 1474.",
+    "detail": "Langley maps trace channels and culverts. BC records document crossing 1474, and a separate Canadian Wildlife Federation snapshot covers fishways nationally.",
     "probes": [
       {
         "url": "https://coolcode.ca/hiddenwater/data/status.json",

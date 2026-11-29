@@ -8,7 +8,12 @@ No installation or account is needed to use the tool. This repository contains i
 
 <!-- coolcode:guide -->
 At Chilliwack Bench, compare the verified habitat length in the database with the length of habitat the project report says became accessible.
+The separate national fishway directory searches Canadian Wildlife Federation records by river, watershed and province, with field-level source links and the snapshot date.
 <!-- /coolcode:guide -->
+
+## Canadian fishways
+
+The Canadian fishway directory uses a separately dated snapshot from the Canadian Wildlife Federation and contributors' Canadian Aquatic Barriers Database. Search by name, river, watershed or province, and open each record's field-level source link. The adapted data and pages are licensed under CC BY-SA 4.0. Reported province, location and construction details remain source claims and can contain errors. Run `python3 scripts/refresh_fishways.py` to update this snapshot, then test, build, review and publish. This manual refresh is separate from the existing weekly BC crossing refresh.
 
 ## Chilliwack Bench crossing
 
