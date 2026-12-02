@@ -1,36 +1,70 @@
-const input = document.getElementById('fishway-query');
+import { csv, download } from './common.mjs';
+
+const form = document.querySelector('.fishway-filters');
+const table = document.getElementById('fishway-results');
 const status = document.getElementById('fishway-status');
-const results = document.getElementById('fishway-results');
+const exportButton = document.getElementById('fishway-export');
+const normalize = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('en-CA');
 
-export function matches(record, query) {
-  const value = query.trim().toLocaleLowerCase('en-CA');
-  return [record.name, record.province, record.province_code, record.municipality, record.watershed, record.river, record.type].some(field => String(field || '').toLocaleLowerCase('en-CA').includes(value));
+const records = Array.from(table.tBodies[0].rows, row => {
+  const [name, province, watershed, design] = Array.from(row.cells, cell => cell.textContent);
+  const { id, region, river, municipality } = row.dataset;
+  const species = JSON.parse(row.dataset.species);
+  const search = normalize([name, province, region, river, municipality, watershed, design, ...species].join(' '));
+  return { row, id, name, province, watershed, design, species, river, municipality, search };
+});
+const keys = ['q', 'watershed', 'design', 'species'];
+let matching = [];
+
+function filter() {
+  const params = new URLSearchParams(new FormData(form));
+  const words = normalize(params.get('q')).trim().split(/\s+/);
+  matching = records.filter(record => {
+    const visible = words.every(word => record.search.includes(word))
+      && (!params.get('watershed') || record.watershed === params.get('watershed'))
+      && (!params.get('design') || record.design === params.get('design'))
+      && (!params.get('species') || record.species.includes(params.get('species')));
+    record.row.hidden = !visible;
+    return visible;
+  });
+  status.textContent = matching.length
+    ? `Showing ${matching.length} of ${records.length} fishway records.`
+    : 'No matching records. Clear a filter to broaden your search.';
+  exportButton.disabled = !matching.length;
+  return params;
 }
 
-async function initialise() {
-  try {
-    const response = await fetch(new URL('./data/fishways.json', import.meta.url));
-    if (!response.ok) throw new Error('Data unavailable');
-    const data = await response.json();
-    function render() {
-      const hits = data.records.filter(record => matches(record, input.value));
-      status.textContent = `${hits.length} matching fishways. Showing up to 40.`;
-      results.replaceChildren();
-      for (const record of hits.slice(0, 40)) {
-        const item = document.createElement('li');
-        const link = document.createElement('a');
-        link.href = `./${encodeURIComponent(record.id)}/`;
-        link.textContent = record.name;
-        const description = document.createElement('span');
-        description.textContent = ` — ${[record.watershed, record.province].filter(Boolean).join(', ')}`;
-        item.append(link, description);
-        results.append(item);
-      }
-    }
-    input.addEventListener('input', render);
-    render();
-  } catch {
-    status.textContent = 'The fishway data could not be loaded. Reload to try again.';
+function update() {
+  const params = filter();
+  for (const key of keys) if (!params.get(key)) params.delete(key);
+  const url = new URL(location.href);
+  url.hash = params.toString();
+  history.replaceState(null, '', url);
+}
+
+function restore() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  for (const key of keys) {
+    const input = form.elements.namedItem(key);
+    input.value = params.get(key) || '';
+    if (input.tagName === 'SELECT' && input.selectedIndex < 0) input.selectedIndex = 0;
   }
+  filter();
 }
-if (input && status && results) initialise();
+
+exportButton.addEventListener('click', () => {
+  const headers = ['CABD ID', 'Structure', 'Province or territory', 'Municipality', 'River', 'Watershed', 'Design', 'Species recorded using fishway', 'Source record', 'Attribution'];
+  const rows = matching.map(r => [r.id, r.name, r.province, r.municipality, r.river, r.watershed, r.design, r.species.join(' | '),
+    `https://cabd-web.azurewebsites.net/cabd-api/features/fishways/${r.id}`,
+    'Canadian Wildlife Federation and contributors, Canadian Aquatic Barriers Database (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/)']);
+  download('canadian-fishways.csv', csv([headers, ...rows]), 'text/csv;charset=utf-8');
+});
+form.addEventListener('input', update);
+document.getElementById('fishway-clear').addEventListener('click', () => {
+  form.reset();
+  update();
+});
+form.addEventListener('submit', event => event.preventDefault());
+window.addEventListener('hashchange', restore);
+restore();
+form.hidden = false;

@@ -14,7 +14,9 @@ Compare Toronto’s digitized 1802 and 1834 waterways against present-day street
 
 ## Canadian fishways
 
-The Canadian fishway directory uses a separately dated snapshot from the Canadian Wildlife Federation and contributors' Canadian Aquatic Barriers Database. Search by name, river, watershed or province, and open each record's field-level source link. The adapted data and pages are licensed under CC BY-SA 4.0. Reported province, location and construction details remain source claims and can contain errors. Run `python3 scripts/refresh_fishways.py` to update this snapshot, then test, build, review and publish. This manual refresh is separate from the existing weekly BC crossing refresh.
+The [fishway directory](https://coolcode.ca/hiddenwater/fishways/) includes a static table for every represented province or territory. In a browser, filter by watershed, design and species recorded using a structure. A filtered view can be bookmarked or downloaded as CSV. Missing species data means the source supplies no list.
+
+The data and species names come from the Canadian Wildlife Federation and contributors' [Canadian Aquatic Barriers Database](https://cwf-fcf.org/en/conserve/fish-passage/aquatic-barrier-database.html), adapted under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Run `python3 scripts/refresh_fishways.py` to refresh the Canadian records before building. The fishway refresh is independent of the weekly BC crossing refresh.
 
 ## Chilliwack Bench crossing
 

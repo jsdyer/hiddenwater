@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import os
 import re
+import csv
 import json, shutil, tempfile, threading
 from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import sync_playwright, expect
@@ -47,6 +48,34 @@ def main():
                     expect(page.locator('#reveal')).to_have_value('70')
                     page.locator('#swap').click(); expect(page.locator('#left-year')).to_have_value('streets')
                 elif slug=='hiddenwater':
+                    page.get_by_role('link', name='Canadian fishways').click()
+                    page.get_by_role('link', name='Prince Edward Island', exact=True).click()
+                    fishways = json.loads((ROOT / 'web/data/fishways.json').read_text())['records']
+                    pei = [r for r in fishways if r['province_code'] == 'PE']
+                    record = next(r for r in pei if r['species'])
+                    species = record['species'][0]
+                    page.get_by_label('Species recorded using the fishway').select_option(species)
+                    page.get_by_label('Watershed', exact=True).select_option(record['watershed'])
+                    matches = [r for r in pei if species in r['species'] and r['watershed'] == record['watershed']]
+                    expect(page.locator('#fishway-results tbody tr:visible')).to_have_count(len(matches))
+                    restored = page.url
+                    assert '#watershed=' in restored
+                    page.goto(restored)
+                    expect(page.get_by_label('Species recorded using the fishway')).to_have_value(species)
+                    with page.expect_download() as info:
+                        page.get_by_role('button', name='Download matching CSV').click()
+                    with Path(info.value.path()).open(encoding='utf-8', newline='') as stream:
+                        exported = list(csv.DictReader(stream))
+                    assert {r['CABD ID'] for r in exported} == {r['id'] for r in matches}
+                    page.locator('#fishway-results tr:visible th a').first.click()
+                    expect(page.get_by_role('heading', name='Species recorded using this fishway')).to_be_visible()
+                    expect(page.locator('main li').filter(has_text=species)).to_have_count(1)
+                    page.goto(restored)
+                    page.get_by_role('button', name='Clear filters').click()
+                    expect(page.locator('#fishway-results tbody tr:visible')).to_have_count(len(pei))
+                    page.get_by_role('searchbox').fill('absent-fishway-zzz')
+                    expect(page.locator('#fishway-export')).to_be_disabled()
+                    page.goto(base)
                     case = page.locator('#crossing-1474')
                     stages = json.loads((ROOT / 'web/data/crossing.json').read_text())['stages']
                     habitat = stages['habitat']['HABCONF_VERIFIED_HABITAT_LEN']

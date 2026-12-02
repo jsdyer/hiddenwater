@@ -14,6 +14,15 @@ URL = "https://cabd-web.azurewebsites.net/cabd-api/features/fishways?format=csv"
 SOURCE = "https://cwf-fcf.org/en/conserve/fish-passage/aquatic-barrier-database.html"
 
 
+def species_names(value):
+    """CABD encodes its list of species as a PostgreSQL text array in the CSV."""
+    if not value or value == "{}":
+        return []
+    if not value.startswith("{") or not value.endswith("}"):
+        raise ValueError("Unexpected CABD species list")
+    return next(csv.reader([value[1:-1]], escapechar=chr(92), strict=True))
+
+
 def refresh(path=None):
     if path:
         raw = Path(path).read_bytes()
@@ -22,7 +31,7 @@ def refresh(path=None):
         with urllib.request.urlopen(request, timeout=90) as response:
             raw = response.read()
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
-    required = {"cabd_id", "province_territory", "province_territory_code", "structure_name_en", "nhn_watershed_name", "fishpass_type", "url"}
+    required = {"cabd_id", "province_territory", "province_territory_code", "structure_name_en", "nhn_watershed_name", "fishpass_type", "known_use", "url"}
     if not required.issubset(reader.fieldnames or []):
         raise ValueError("Fishway data is missing required columns")
     records = []
@@ -32,7 +41,7 @@ def refresh(path=None):
         identifier = row["cabd_id"].strip()
         if not identifier or any(c not in '0123456789abcdef-' for c in identifier.lower()):
             raise ValueError("Unexpected fishway identifier")
-        records.append({"id": identifier, "name": row["structure_name_en"] or row.get("structure_name_fr") or "Unnamed fishway", "province": row["province_territory"], "province_code": row["province_territory_code"].upper(), "municipality": row.get("municipality", ""), "watershed": row["nhn_watershed_name"], "river": row.get("river_name_en") or row.get("river_name_fr") or "", "type": row["fishpass_type"], "constructed": row.get("year_constructed", ""), "modified": row.get("modified", ""), "latitude": row.get("latitude", ""), "longitude": row.get("longitude", ""), "url": row["url"]})
+        records.append({"species": species_names(row["known_use"]), "id": identifier, "name": row["structure_name_en"] or row.get("structure_name_fr") or "Unnamed fishway", "province": row["province_territory"], "province_code": row["province_territory_code"].upper(), "municipality": row.get("municipality", ""), "watershed": row["nhn_watershed_name"], "river": row.get("river_name_en") or row.get("river_name_fr") or "", "type": row["fishpass_type"], "constructed": row.get("year_constructed", ""), "modified": row.get("modified", ""), "latitude": row.get("latitude", ""), "longitude": row.get("longitude", ""), "url": row["url"]})
     if len(records) < 300 or len({r['id'] for r in records}) != len(records):
         raise ValueError("Fishway download is incomplete or contains duplicates")
     target = ROOT / 'web/data/fishways.json'

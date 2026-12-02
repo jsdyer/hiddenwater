@@ -19,7 +19,7 @@
   "access": "browser",
   "result_directory": {
     "path": "fishways/",
-    "title": "Canadian fishways by river and watershed",
+    "title": "Canadian fishways by watershed, design and species",
     "additional_paths": [
       "toronto-waterfront/"
     ]
