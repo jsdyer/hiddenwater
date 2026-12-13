@@ -1,6 +1,19 @@
 import {$,el,link,download,csv,share,baseMap,fillSelect,dateLabel} from './common.mjs';
 import {placeNameLink} from './place-names.mjs';
 import {filterWater,featureBounds,PAGE_SIZE} from './model.mjs';
+// Paired source IDs from the Fraser network. Only named whole-stream
+// examples transfer, never an unverified match to a municipal segment.
+function journey(name) {
+  const pair = new Map([
+    ['Yorkson Creek', ['701648499','701653412']],
+    ['Salmon River', ['701653412','701648499']],
+    ['Nicomekl River', ['701652073','701655002']],
+    ['Anderson Creek', ['701655002','701652073']],
+  ]).get(name);
+  if (pair) return link('Trace '+name+' downstream in Watershed Journey',
+    'https://coolcode.ca/watershedjourney/#area=bc&a='+pair[0]+'&b='+pair[1]);
+}
+
 const PLACES={willoughby:[49.158,-122.657,14],walnut:[49.178,-122.647,14],fort:[49.169,-122.578,14],city:[49.102,-122.657,14]};
 const map=baseMap('map',PLACES.willoughby.slice(0,2),14);let data,results=[],page=0,selected=null,layer;
 const places = [...document.querySelectorAll('[data-place]')];
@@ -29,7 +42,9 @@ function yorksonCohoLink() {
   return link('Read the DFO coho estimates for Yorkson Creek ↗', 'https://coolcode.ca/salmonlines/series/47959-26/');
 }
 
-function select(f,zoom=false){selected=f.properties.id;const p=f.properties;highlight.clearLayers().addData(f);if(zoom)map.fitBounds(featureBounds(f),{maxZoom:17,padding:[35,35]});const d=$('detail');d.replaceChildren(el('span',`${p.jurisdiction} · ${p.kind}`,'badge'),el('h2',p.name));const dl=el('dl','','detail-grid');for(const [k,v] of [['Published classification',p.classification],['Mapped length',p.length_m?`${p.length_m.toLocaleString()} m`:'Not supplied'],['Source record',p.record_id],['Material',p.material||'Not supplied'],['Lifecycle',p.lifecycle||'Not supplied']]){const cell=el('div');cell.append(el('dt',k),el('dd',v));dl.append(cell);}d.append(dl);if(p.unofficial)d.append(el('p','The Township labels this channel classification unofficial. It does not establish present-day fish occupancy.'));const actions=el('div','','actions');const source=data.sources.find(s=>s.id===p.source);actions.append(link('Open municipal source record ↗',`${source.url}/query?where=OBJECTID%3D${p.record_id}&outFields=*&returnGeometry=false&f=pjson`));const nameUrl = placeNameLink(p.name);
+function select(f,zoom=false){selected=f.properties.id;const p=f.properties;highlight.clearLayers().addData(f);if(zoom)map.fitBounds(featureBounds(f),{maxZoom:17,padding:[35,35]});const d=$('detail');d.replaceChildren(el('span',`${p.jurisdiction} · ${p.kind}`,'badge'),el('h2',p.name));const dl=el('dl','','detail-grid');for(const [k,v] of [['Published classification',p.classification],['Mapped length',p.length_m?`${p.length_m.toLocaleString()} m`:'Not supplied'],['Source record',p.record_id],['Material',p.material||'Not supplied'],['Lifecycle',p.lifecycle||'Not supplied']]){const cell=el('div');cell.append(el('dt',k),el('dd',v));dl.append(cell);}d.append(dl);if(p.unofficial)d.append(el('p','The Township labels this channel classification unofficial. It does not establish present-day fish occupancy.'));const actions=el('div','','actions');const source=data.sources.find(s=>s.id===p.source);actions.append(link('Open municipal source record ↗',`${source.url}/query?where=OBJECTID%3D${p.record_id}&outFields=*&returnGeometry=false&f=pjson`));const route = p.kind !== 'Culvert' && journey(p.name);
+if (route) actions.append(route);
+const nameUrl = placeNameLink(p.name);
 if (nameUrl) {
   actions.append(link('Explore this name in BC Place Names ↗', nameUrl));
 } else if (p.name && !p.name.startsWith('Unnamed ') && p.kind !== 'Culvert') {
@@ -79,6 +94,8 @@ function openSharedView() {
     if (results.some(f => f.properties.jurisdiction === 'Township' && f.properties.name === 'Yorkson Creek')) {
       $('detail').append(yorksonCohoLink());
     }
+    const route = journey(results[0].properties.name);
+    if (route) $('detail').append(el('p',''), route);
     if (id) $('detail').append(el('p', 'The previously linked segment is absent from this edition. This view shows the named waterway.'));
   }
   updateMapArea();

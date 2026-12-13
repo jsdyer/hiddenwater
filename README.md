@@ -18,6 +18,10 @@ The [fishway directory](https://coolcode.ca/hiddenwater/fishways/) includes a st
 
 The data and species names come from the Canadian Wildlife Federation and contributors' [Canadian Aquatic Barriers Database](https://cwf-fcf.org/en/conserve/fish-passage/aquatic-barrier-database.html), adapted under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Run `python3 scripts/refresh_fishways.py` to refresh the Canadian records before building. The fishway refresh is independent of the weekly BC crossing refresh.
 
+## Follow a stream
+
+Open [Yorkson Creek](https://coolcode.ca/hiddenwater/#waterway=Yorkson+Creek), Salmon River, Anderson Creek or Nicomekl River. The downstream link opens a comparison in [Watershed Journey](https://coolcode.ca/watershedjourney/), starting at the corresponding named stretch in the provincial atlas. Municipal line IDs and atlas IDs use different scales and do not correspond one-to-one. Only the published example IDs travel in the link. Verify the region and source IDs in the comparison before adding another named pair to `journey()` in `web/app.mjs`.
+
 ## Chilliwack Bench crossing
 
 The case study joins four provincial Fish Passage (PSCIS) layers on crossing ID 1474. Follow the design, barrier assessment, habitat confirmation and completed work in chronological order. Each stage opens its exact source record. The 2011 confirmation lists 2,500 m of verified habitat. The [provincial report, project 21, PDF p. 16](https://www2.gov.bc.ca/assets/gov/environment/plants-animals-and-ecosystems/fish-fish-habitat/fish-passage/fish-passage/fish_passage_program_2008-2017.pdf#page=16) credits the open-bottom arch with restoring access to 1,000 m of high-value habitat. The completion layer records a cost of $211,500 CAD. The report identifies cutthroat trout and possible coho use. A reciprocal link opens the historical DFO coho estimates for the Chilliwack River. Selecting a named Yorkson Creek channel in the Langley map also opens the creek’s own DFO coho history.
