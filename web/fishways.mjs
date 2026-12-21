@@ -11,7 +11,7 @@ const records = Array.from(table.tBodies[0].rows, row => {
   const { id, region, river, municipality } = row.dataset;
   const species = JSON.parse(row.dataset.species);
   const search = normalize([name, province, region, river, municipality, watershed, design, ...species].join(' '));
-  return { row, id, name, province, watershed, design, species, river, municipality, search };
+  return { row, id, name: row.dataset.name || name, province, watershed, design, species, river, municipality, search };
 });
 const keys = ['q', 'watershed', 'design', 'species'];
 let matching = [];

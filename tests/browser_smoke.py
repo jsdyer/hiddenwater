@@ -66,7 +66,7 @@ def main():
                         page.get_by_role('button', name='Download matching CSV').click()
                     with Path(info.value.path()).open(encoding='utf-8', newline='') as stream:
                         exported = list(csv.DictReader(stream))
-                    assert {r['CABD ID'] for r in exported} == {r['id'] for r in matches}
+                    assert {r['CABD ID']: r['Structure'] for r in exported} == {r['id']: r['name'] for r in matches}
                     page.locator('#fishway-results tr:visible th a').first.click()
                     expect(page.get_by_role('heading', name='Species recorded using this fishway')).to_be_visible()
                     expect(page.locator('main li').filter(has_text=species)).to_have_count(1)

@@ -1,5 +1,5 @@
 """Publish source-attributed CABD fishway records and regional directories."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from html import escape
 import json
 from pathlib import Path
@@ -34,6 +34,53 @@ def select_filter(key, title, values):
             f'<option value="">All</option>{options}</select></div>')
 
 
+def label_fishways(records):
+    """Use one label in both directories, related links and the record heading."""
+    counts = Counter(r['name'].casefold() for r in records)
+    for r in records:
+        r['label'] = r['name']
+        if counts[r['name'].casefold()] > 1 or r['name'] == 'Unnamed fishway':
+            water = r['river'] or (r['watershed'] + ' watershed' if r['watershed'] else '')
+            if water and water.casefold() in r['name'].casefold():
+                water = ''
+            location = ', '.join(filter(None, (water, r['municipality'] or r['province_code'])))
+            r['label'] += ' · ' + location
+
+    # CABD can list two different designs at one dam. Only use a shortened
+    # record ID if the reported place and design still leave ambiguity.
+    counts = Counter(r['label'].casefold() for r in records)
+    for r in records:
+        if counts[r['label'].casefold()] > 1 and r['type'] and r['type'] != 'Unknown':
+            r['label'] += ' · ' + r['type']
+    counts = Counter(r['label'].casefold() for r in records)
+    for r in records:
+        if counts[r['label'].casefold()] > 1:
+            r['label'] += ' · CABD ' + r['id'][:8]
+    if len({r['label'].casefold() for r in records}) != len(records):
+        raise ValueError('Fishway labels still overlap after adding CABD identifiers')
+
+
+def related_fishways(record, watershed, namesakes):
+    def links(title, others):
+        if not others:
+            return ''
+        items = ''.join(f'<li><a href="../{r["id"]}/">{escape(r["label"])}</a></li>' for r in others)
+        return f'<h2>{escape(title)}</h2><ul>{items}</ul>'
+
+    # A matching structure name alone does not imply a shared river or dam.
+    matches = [r for r in namesakes if r['id'] != record['id']]
+    shown = {r['id'] for r in matches} | {record['id']}
+    species = set(record['species'])
+
+    def rank(r):
+        same_river = bool(record['river']) and r['river'] == record['river']
+        return (-int(same_river), -len(species.intersection(r['species'])), r['label'].casefold())
+
+    others = sorted((r for r in watershed if r['id'] not in shown), key=rank)
+    return (links('Other records with this structure name', matches)
+            + links('More fishways in the ' + record['watershed'] + ' watershed', others[:3]))
+
+
 def directory_page(records, data, region='', region_links=''):
     prefix = '../../../' if region else '../'
     title = f'Fishways in {region}' if region else 'Fishways across Canada'
@@ -56,9 +103,9 @@ def directory_page(records, data, region='', region_links=''):
     for r in records:
         href = prefix + 'fishways/' + r['id'] + '/'
         row = (f'<tr data-id="{r["id"]}" data-region="{escape(r["province_code"])}" '
-               f'data-municipality="{escape(r["municipality"])}" data-river="{escape(r["river"])}" '
+               f'data-name="{escape(r["name"])}" data-municipality="{escape(r["municipality"])}" data-river="{escape(r["river"])}" '
                f'data-species="{escape(json.dumps(r["species"], ensure_ascii=False))}">'
-               f'<th scope="row"><a href="{href}">{escape(r["name"])}</a></th>'
+               f'<th scope="row"><a href="{href}">{escape(r["label"])}</a></th>'
                f'<td>{escape(r["province"])}</td><td>{escape(r["watershed"])}</td><td>{escape(r["type"])}</td></tr>')
         rows.append(row)
     body += f'''<form class="fishway-filters" hidden><label>Find a name, river or place<input type="search" name="q"></label>
@@ -81,6 +128,14 @@ def build_fishways(root, stage):
     directory = Path(stage) / 'fishways'
     directory.mkdir()
     records = sorted(data['records'], key=lambda x: (x['name'].casefold(), x['id']))
+    label_fishways(records)
+    watersheds = defaultdict(list)
+    namesakes = defaultdict(list)
+    for record in records:
+        if record['watershed']:
+            watersheds[record['watershed']].append(record)
+        if record['name'] != 'Unnamed fishway':
+            namesakes[record['name'].casefold()].append(record)
     routes = [BASE, BASE + 'fishways/', BASE + 'toronto-waterfront/']
     regions = defaultdict(list)
     for record in records:
@@ -98,13 +153,16 @@ def build_fishways(root, stage):
         species_section = '<h2>Species recorded using this fishway</h2>'
         species_section += f'<ul>{species}</ul>' if species else '<p>The source provides no species list for this structure.</p>'
         field_sources = f'https://cabd-web.azurewebsites.net/cabd-api/features/datasources/{identifier}?fields=all'
+        related = related_fishways(record, watersheds.get(record['watershed'], ()),
+                                   namesakes.get(record['name'].casefold(), ()))
         body = f'''<p><a href="../regions/{region}/">Fishways in {escape(record['province'])}</a></p>
-<dl class="fishway-facts">{facts}</dl>{species_section}{attribution(data)}
+<dl class="fishway-facts">{facts}</dl>{species_section}{related}{attribution(data)}
 <p><a href="{escape(source)}">Original fishway record</a> · <a href="{escape(field_sources)}">Field-level sources</a>
  · <a href="https://coolcode.ca/salmonlines/">Explore Salmon Lines</a></p>'''
         url = f'{BASE}fishways/{identifier}/'
-        description = f'{record["name"]} in {record["province"]}. View the recorded fishway design, watershed, species information and original CABD record.'
-        (folder / 'index.html').write_text(render(record['name'], url, body, '../../', description), encoding='utf-8')
+        subject = record['label'] if record['label'] != record['name'] else f'{record["name"]} in {record["province"]}'
+        description = f'{subject}. View the recorded fishway design, watershed, species information and original CABD record.'
+        (folder / 'index.html').write_text(render(record['label'], url, body, '../../', description), encoding='utf-8')
         if record['name'] != 'Unnamed fishway':
             routes.append(url)
     links = []
