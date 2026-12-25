@@ -68,6 +68,8 @@ def build(root=ROOT):
         if tool['id'] == 'hiddenwater' and tool['source'] == 'https://github.com/jsdyer/hiddenwater':
             build_fishways(root, stage)
         (stage / ".nojekyll").touch()
+        from browser_copy import publish
+        publish(stage)
         if output.exists():
             shutil.rmtree(output)
         shutil.copytree(stage, output)

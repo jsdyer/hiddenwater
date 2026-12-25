@@ -96,3 +96,9 @@ The [CoolCode VPS watchdog](https://github.com/jsdyer/jsdyer.github.io/tree/main
 ## Toronto historical hydrography
 
 The [Toronto map](https://coolcode.ca/hiddenwater/toronto-waterfront/) converts the 1802 and 1834 KMZ layers from Marcel Fortin’s [Historical Hydrography of Toronto](https://doi.org/10.5683/SP2/IYS0K9), University of Toronto Map & Data Library, into GeoJSON under CC BY-SA 4.0. Jordan Hale coordinated georeferencing and vectorization. The map is not a modern survey. Run `python3 scripts/refresh_toronto.py` to retrieve and convert these historical layers; this is independent of weekly Langley updates.
+
+## Browser download size
+
+Each waterway carries its original vertices. The build records differences between successive coordinates in millionths of a degree only when that representation is exact. It keeps the original GeoJSON when the precision changes. The complete public JSON keeps its address and is the fallback when streaming decompression or the smaller copy is unavailable. No new service is needed.
+
+Run `python3 scripts/build.py` to regenerate the browser copies. The build compares gzip sizes and warns if an optimized file exceeds 2,400,000 bytes. This is a project performance target. After building, run `node tests/check-downloads.mjs` to compare every decoded field with the original and exercise fallback responses.

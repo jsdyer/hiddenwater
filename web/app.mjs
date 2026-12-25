@@ -1,3 +1,4 @@
+import {readSnapshot} from './compact.mjs';
 import {$,el,link,download,csv,share,baseMap,fillSelect,dateLabel} from './common.mjs';
 import {placeNameLink} from './place-names.mjs';
 import {filterWater,featureBounds,PAGE_SIZE} from './model.mjs';
@@ -101,4 +102,4 @@ function openSharedView() {
   updateMapArea();
 }
 window.addEventListener('hashchange', openSharedView);
-try{const response=await fetch('./data/water.json');if(!response.ok)throw Error('Snapshot unavailable');data=await response.json();fillSelect('kind',data.features.map(f=>f.properties.kind));fillSelect('classification',data.features.map(f=>f.properties.classification));$('freshness').textContent=`Reference snapshot retrieved ${dateLabel(data.retrieved_at)}. This is the retrieval date, not each segment’s survey date.`;for(const s of data.sources){const li=el('li');li.append(link(s.name,s.url));$('sources').append(li);}render();openSharedView();}catch(e){$('water-error').hidden=false;$('status').classList.add('error');$('status').textContent='The map snapshot could not load. Please reload or use the official source links below.';}
+try{data=await readSnapshot('./data/water.json');fillSelect('kind',data.features.map(f=>f.properties.kind));fillSelect('classification',data.features.map(f=>f.properties.classification));$('freshness').textContent=`Reference snapshot retrieved ${dateLabel(data.retrieved_at)}. This is the retrieval date, not each segment’s survey date.`;for(const s of data.sources){const li=el('li');li.append(link(s.name,s.url));$('sources').append(li);}render();openSharedView();}catch(e){$('water-error').hidden=false;$('status').classList.add('error');$('status').textContent='The map snapshot could not load. Please reload or use the official source links below.';}

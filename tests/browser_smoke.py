@@ -145,6 +145,7 @@ def main():
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Mobile page overflows horizontally'
                 page.screenshot(path=str(shots/'mobile.png'),full_page=True)
                 if slug!='halifaxtimelens':
+                    page.route('**/data/*.compact.gz',lambda r:r.fulfill(status=503,body='Unavailable'))
                     page.route('**/data/*.json',lambda r:r.fulfill(status=503,body='Unavailable'))
                     page.reload(); expect(page.locator('#status')).to_contain_text('could not load')
                 assert not errors, errors
